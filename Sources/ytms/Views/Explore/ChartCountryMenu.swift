@@ -1,7 +1,9 @@
+import AppKit
 import SwiftUI
 
 struct ChartCountryMenu: View {
     @Binding var country: String
+    @State private var anchor = MenuAnchor()
 
     // Country tokens offered by YouTube Music's Charts selector.
     private static let chartRegions = """
@@ -22,17 +24,7 @@ struct ChartCountryMenu: View {
     }
 
     var body: some View {
-        Menu {
-            Picker("Chart region", selection: $country) {
-                Text("Automatic").tag("")
-                Text("Global").tag("ZZ")
-                Divider()
-                ForEach(Self.regions, id: \.code) { region in
-                    Text(region.name).tag(region.code)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
+        Button(action: showMenu) {
             HStack(spacing: 6) {
                 Image(systemName: "globe")
                 Text(name).lineLimit(1)
@@ -40,10 +32,41 @@ struct ChartCountryMenu: View {
             }
             .padding(.horizontal, 12)
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
         .buttonStyle(GlyphButtonStyle(onGlass: true))
+        .background { MenuAnchorView(anchor: anchor) }
         .accessibilityLabel("Chart region, \(name)")
         .help("Choose the region for Charts and Explore rankings")
+    }
+
+    private func showMenu() {
+        guard let view = anchor.view, let window = view.window else { return }
+        let menu = NSMenu()
+        func add(_ code: String, _ title: String) {
+            menu.addItem(ActionMenuItem(title, checked: country == code) { country = code })
+        }
+        menu.addItem(.sectionHeader(title: String(localized: "Chart region")))
+        add("", String(localized: "Automatic"))
+        add("ZZ", String(localized: "Global"))
+        menu.addItem(.separator())
+        for region in Self.regions { add(region.code, region.name) }
+
+        let delegate = RegionMenuBounds(frame: window.frame)
+        menu.delegate = delegate
+        let below = view.isFlipped ? view.bounds.maxY + 6 : view.bounds.minY - 6
+        let point = NSPoint(x: view.bounds.maxX - menu.size.width, y: below)
+        _ = withExtendedLifetime(delegate) {
+            menu.popUp(positioning: nil, at: point, in: view)
+        }
+    }
+}
+
+/// Let AppKit scroll the country list inside the window instead of using the whole screen.
+private final class RegionMenuBounds: NSObject, NSMenuDelegate {
+    let frame: CGRect
+
+    init(frame: CGRect) { self.frame = frame }
+
+    func confinementRect(for menu: NSMenu, on screen: NSScreen?) -> NSRect {
+        frame.intersection(screen?.visibleFrame ?? frame).insetBy(dx: 16, dy: 16)
     }
 }

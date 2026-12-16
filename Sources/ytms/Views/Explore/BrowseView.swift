@@ -48,7 +48,7 @@ struct BrowseView: View {
                             } else if !chartsFailed {
                                 ProgressView().controlSize(.small)
                             }
-                        case .chart(let folds): ChartShelf(shelf: shelf, folds: folds)
+                        case .chart(let paged): ChartShelf(shelf: shelf, paged: paged)
                         case .cards: ShelfView(shelf: shelf, columns: columns)
                         }
                     }
@@ -99,7 +99,7 @@ struct BrowseView: View {
 }
 
 private extension Shelf {
-    enum Look { case buttons, chart(folds: Bool), cards }
+    enum Look { case buttons, chart(paged: Bool), cards }
 
     /// Buttons as chips, songs as a chart; videos, albums and the rest as cards.
     func look(on browseID: String) -> Look {
@@ -107,8 +107,8 @@ private extension Shelf {
         let tracks = items.compactMap(\.track)
         guard tracks.count == items.count else { return .cards }
         if browseID == "FEmusic_explore", title == "Top songs" || title == "Trending" {
-            return .chart(folds: true)
+            return .chart(paged: true)
         }
-        return tracks.allSatisfy(\.isVideo) ? .cards : .chart(folds: false)
+        return tracks.allSatisfy(\.isVideo) ? .cards : .chart(paged: false)
     }
 }

@@ -5,6 +5,13 @@ import Testing
 
 @MainActor
 struct RegionalChartTests {
+    @Test func chartPages() {
+        #expect(ChartShelf.pages(for: 0).isEmpty)
+        #expect(ChartShelf.pages(for: 10) == [0..<10])
+        #expect(ChartShelf.pages(for: 23) == [0..<10, 10..<20, 20..<23])
+        #expect(ChartShelf.pages(for: 41) == [0..<10, 10..<20, 20..<30, 30..<40])
+    }
+
     @Test func separateRankings() {
         let items = ["Top 100 Music Videos Ukraine", "Trending 20 Ukraine", "Top 100 Songs Ukraine"].map {
             ShelfItem.playlist(PlaylistCard(browseID: $0, title: $0, subtitle: "", thumbnails: []))

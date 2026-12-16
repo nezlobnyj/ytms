@@ -4,43 +4,90 @@ import YTMKit
 /// Songs as a numbered chart, two across, as the design's Top songs.
 struct ChartShelf: View {
     let shelf: Shelf
-    let folds: Bool
-    @State private var expanded = false
+    let paged: Bool
+    @State private var position: Int? = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(Player.self) private var player
+
+    static func pages(for count: Int) -> [Range<Int>] {
+        let end = min(count, 40)
+        return stride(from: 0, to: end, by: 10).map { $0..<min($0 + 10, end) }
+    }
 
     var body: some View {
         let tracks = shelf.items.compactMap(\.track)
-        let visible = tracks.prefix(folds ? (expanded ? 40 : 10) : tracks.count)
+        let pages = paged ? Self.pages(for: tracks.count) : []
+        let current = min(position ?? 0, max(0, pages.count - 1))
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom) {
                 if let title = shelf.title { Text(title).font(.system(size: 22, weight: .bold)) }
-                if folds && tracks.count > 10 {
+                if pages.count > 1 {
                     Spacer()
-                    Button {
-                        withAnimation(.smooth) { expanded.toggle() }
-                    } label: {
-                        Text(expanded ? "Show less" : "Show more")
-                            .font(.callout.weight(.semibold))
-                            .padding(.horizontal, 12)
-                    }
-                    .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+                    controls(pages, current: current)
                 }
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 0) {
-                ForEach(Array(visible.enumerated()), id: \.element.id) { n, track in
-                    Button { play(track, in: tracks) } label: {
-                        HStack(spacing: 6) {
-                            Text(n + 1, format: .number)
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24, alignment: .trailing)
-                            TrackRow(track: track)
+            if pages.count > 1 {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(pages.indices, id: \.self) { index in
+                            grid(tracks, range: pages[index])
+                                .containerRelativeFrame(.horizontal)
                         }
                     }
-                    .buttonStyle(.plain)
-                    .modifier(TrackActions(tracks: tracks, start: track))
+                    .scrollTargetLayout()
                 }
+                .scrollIndicators(.never)
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $position, anchor: .center)
+                .focusable()
+                .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in
+                    guard key.modifiers.isEmpty else { return .ignored }
+                    let next = current + (key.key == .rightArrow ? 1 : -1)
+                    guard pages.indices.contains(next) else { return .ignored }
+                    move(to: next)
+                    return .handled
+                }
+            } else {
+                grid(tracks, range: tracks.indices)
+            }
+        }
+    }
+
+    private func controls(_ pages: [Range<Int>], current: Int) -> some View {
+        let range = pages[current]
+        return HStack(spacing: 8) {
+            Text("\(range.lowerBound + 1)–\(range.upperBound) of \(pages.last?.upperBound ?? 0)")
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Button("Previous page", systemImage: "chevron.left") { move(to: current - 1) }
+                .disabled(current == 0)
+            Button("Next page", systemImage: "chevron.right") { move(to: current + 1) }
+                .disabled(current == pages.count - 1)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(GlyphButtonStyle(size: 28, onGlass: true))
+    }
+
+    private func move(to index: Int) {
+        withAnimation(reduceMotion ? nil : .smooth) { position = index }
+    }
+
+    private func grid(_ tracks: [Track], range: Range<Int>) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 0) {
+            ForEach(range, id: \.self) { index in
+                let track = tracks[index]
+                Button { play(track, in: tracks) } label: {
+                    HStack(spacing: 6) {
+                        Text(index + 1, format: .number)
+                            .fontWeight(.bold)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24, alignment: .trailing)
+                        TrackRow(track: track)
+                    }
+                }
+                .buttonStyle(.plain)
+                .modifier(TrackActions(tracks: tracks, start: track))
             }
         }
     }
@@ -67,7 +114,7 @@ struct RegionalChart: View {
 
     var body: some View {
         if let result {
-            ChartShelf(shelf: result, folds: true)
+            ChartShelf(shelf: result, paged: true)
         } else if let id = playlistID {
             if failed {
                 Text("Couldn’t load \(title).").foregroundStyle(.secondary)

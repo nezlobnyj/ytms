@@ -5,6 +5,13 @@ import Testing
 
 @MainActor
 struct RegionalChartTests {
+    @Test func oneFifthPageThreshold() {
+        #expect(ChartPaging.snap(from: 800, proposed: 959, width: 800) == 800)
+        #expect(ChartPaging.snap(from: 800, proposed: 960, width: 800) == 1600)
+        #expect(ChartPaging.snap(from: 800, proposed: 641, width: 800) == 800)
+        #expect(ChartPaging.snap(from: 800, proposed: 640, width: 800) == 0)
+    }
+
     @Test func chartPages() {
         #expect(ChartShelf.pages(for: 0).isEmpty)
         #expect(ChartShelf.pages(for: 10) == [0..<10])

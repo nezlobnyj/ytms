@@ -1,9 +1,9 @@
 import SwiftUI
 import YTMKit
 
-/// Buttons that open pages. Explore's own (no heading) sit three across, big, with an icon in
+/// Buttons that open pages. Explore's own (no heading) sit in one row, big, with an icon in
 /// the accent; moods and genres are chips four across with their colour as a dot, two rows of
-/// them until See all.
+/// them until Show more.
 struct ButtonShelf: View {
     let shelf: Shelf
     @Environment(\.page) private var page
@@ -27,7 +27,8 @@ struct ButtonShelf: View {
                     }
                 }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: isNav ? 12 : 10), count: isNav ? 3 : 4),
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: isNav ? 12 : 10),
+                                     count: isNav ? max(buttons.count, 1) : 4),
                       spacing: isNav ? 12 : 10) {
                 ForEach(isNav || expanded ? buttons : Array(buttons.prefix(8)), id: \.self) { button in
                     Button { open(button) } label: {

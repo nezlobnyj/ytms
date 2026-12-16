@@ -2,7 +2,7 @@ import SwiftUI
 import YTMKit
 
 /// Explore, and the pages its buttons open (New releases, Charts, Moods & genres, one mood or
-/// genre), as in the design: a heading, Explore's own buttons three across, songs as a numbered
+/// genre), as in the design: a heading, Explore's own buttons in one row, songs as a numbered
 /// chart two across, moods and genres as coloured chips, everything else as shelves.
 struct BrowseView: View {
     let browseID: String

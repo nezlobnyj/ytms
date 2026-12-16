@@ -1,6 +1,24 @@
 import SwiftUI
 import YTMKit
 
+struct ChartPaging: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let width = context.containerSize.width
+        guard width > 0 else { return }
+        let start = (context.originalTarget.rect.minX / width).rounded() * width
+        let offset = Self.snap(from: start, proposed: target.rect.minX, width: width)
+        target.rect.origin.x = max(0, min(offset, context.contentSize.width - width))
+    }
+
+    // SwiftUI's proposed destination includes momentum, so a short flick can also turn the page.
+    static func snap(from start: CGFloat, proposed: CGFloat, width: CGFloat) -> CGFloat {
+        let distance = proposed - start
+        guard abs(distance) >= width / 5 else { return start }
+        let pages = max(1, (abs(distance) / width).rounded())
+        return start + (distance < 0 ? -pages : pages) * width
+    }
+}
+
 /// Songs as a numbered chart, two across, as the design's Top songs.
 struct ChartShelf: View {
     let shelf: Shelf
@@ -37,7 +55,8 @@ struct ChartShelf: View {
                     .scrollTargetLayout()
                 }
                 .scrollIndicators(.never)
-                .scrollTargetBehavior(.paging)
+                .scrollTargetBehavior(ChartPaging())
+                .background(ChartScrollLock())
                 .scrollPosition(id: $position, anchor: .center)
                 .focusable()
                 .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in

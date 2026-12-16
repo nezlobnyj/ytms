@@ -49,3 +49,45 @@ struct ChartShelf: View {
         TrackActions.play(tracks, from: track, on: player, source: shelf.title)
     }
 }
+
+/// Use the selected region's official playlist. Video charts are distinct from song charts.
+struct RegionalChart: View {
+    let title: String
+    let playlistID: String?
+    @State private var result: Shelf?
+    @State private var failed = false
+
+    static func playlistID(for title: String, in shelves: [Shelf]) -> String? {
+        let prefix = title == "Trending" ? "Trending 20" : "Top 100 Songs"
+        for item in shelves.flatMap(\.items) {
+            if case .playlist(let card) = item, card.title.hasPrefix(prefix) { return card.browseID }
+        }
+        return nil
+    }
+
+    var body: some View {
+        if let result {
+            ChartShelf(shelf: result, folds: true)
+        } else if let id = playlistID {
+            if failed {
+                Text("Couldn’t load \(title).").foregroundStyle(.secondary)
+            } else {
+                ProgressView().controlSize(.small).task(id: id) {
+                    do {
+                        let tracks = try await ytm.collection(id).tracks
+                        try Task.checkCancellation()
+                        guard !tracks.isEmpty else {
+                            failed = true
+                            return
+                        }
+                        result = Shelf(title: title, items: tracks.prefix(40).map(ShelfItem.track))
+                    } catch {
+                        if !Task.isCancelled { failed = true }
+                    }
+                }
+            }
+        } else {
+            Text("\(title) unavailable for this region.").foregroundStyle(.secondary)
+        }
+    }
+}

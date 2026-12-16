@@ -9,6 +9,14 @@ struct BrowseView: View {
     var params: String?
     /// The heading, where the page has none of its own (Explore).
     var title: String?
+    @AppStorage("chartCountry") private var chartCountry = ""
+    private var isExplore: Bool { browseID == "FEmusic_explore" }
+    private var isCharts: Bool { browseID == "FEmusic_charts" }
+    private var chartSelection: String? {
+        isCharts && !chartCountry.isEmpty ? chartCountry : nil
+    }
+    @State private var charts: BrowsePage?
+    @State private var chartsFailed = false
     @State private var page: BrowsePage?
     @State private var error: String?
     @State private var columns = 6
@@ -17,13 +25,29 @@ struct BrowseView: View {
         SteadyScrollView {
             // Not lazy: a page of a few shelves, as Search's.
             VStack(alignment: .leading, spacing: 24) {
-                if let heading = title ?? page?.title {
-                    Text(heading).font(.system(size: 28, weight: .heavy))
+                if let heading = title ?? page?.title ?? (isCharts ? "Charts" : nil) {
+                    HStack {
+                        Text(heading).font(.system(size: 28, weight: .heavy))
+                        if isExplore || isCharts {
+                            Spacer()
+                            ChartCountryMenu(country: $chartCountry)
+                        }
+                    }
+                }
+                if chartsFailed && isExplore && !chartCountry.isEmpty {
+                    Text("Couldn’t load regional charts.").foregroundStyle(.secondary)
                 }
                 ForEach(page?.shelves ?? []) { shelf in
                     VStack(alignment: .leading) {
                         switch shelf.look(on: browseID) {
                         case .buttons: ButtonShelf(shelf: shelf)
+                        case .chart(true) where !chartCountry.isEmpty:
+                            if let charts, let title = shelf.title {
+                                let id = RegionalChart.playlistID(for: title, in: charts.shelves)
+                                RegionalChart(title: title, playlistID: id).id(id)
+                            } else if !chartsFailed {
+                                ProgressView().controlSize(.small)
+                            }
                         case .chart(let folds): ChartShelf(shelf: shelf, folds: folds)
                         case .cards: ShelfView(shelf: shelf, columns: columns)
                         }
@@ -45,14 +69,30 @@ struct BrowseView: View {
                 ContentUnavailableView("Nothing here yet", systemImage: "music.note")
             }
         }
-        .task(id: [browseID, params]) { await load() }
+        .task(id: [browseID, params, chartSelection]) { await load() }
+        .task(id: isExplore ? chartCountry : nil) {
+            charts = nil
+            chartsFailed = false
+            guard isExplore, !chartCountry.isEmpty else { return }
+            do {
+                let result = try await ytm.browse("FEmusic_charts", chartCountry: chartCountry)
+                try Task.checkCancellation()
+                charts = result
+            } catch {
+                if !Task.isCancelled { chartsFailed = true }
+            }
+        }
     }
 
     private func load() async {
+        page = nil
         error = nil
         do {
-            page = try await ytm.browse(browseID, params: params)
+            let result = try await ytm.browse(browseID, params: params, chartCountry: chartSelection)
+            guard !Task.isCancelled else { return }
+            page = result
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = error.localizedDescription
         }
     }

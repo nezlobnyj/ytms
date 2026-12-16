@@ -22,9 +22,9 @@ struct BrowseView: View {
                 }
                 ForEach(page?.shelves ?? []) { shelf in
                     VStack(alignment: .leading) {
-                        switch shelf.look {
+                        switch shelf.look(on: browseID) {
                         case .buttons: ButtonShelf(shelf: shelf)
-                        case .chart: ChartShelf(shelf: shelf)
+                        case .chart(let folds): ChartShelf(shelf: shelf, folds: folds)
                         case .cards: ShelfView(shelf: shelf, columns: columns)
                         }
                     }
@@ -59,12 +59,16 @@ struct BrowseView: View {
 }
 
 private extension Shelf {
-    enum Look { case buttons, chart, cards }
+    enum Look { case buttons, chart(folds: Bool), cards }
 
     /// Buttons as chips, songs as a chart; videos, albums and the rest as cards.
-    var look: Look {
+    func look(on browseID: String) -> Look {
         if items.allSatisfy({ $0.button != nil }) { return .buttons }
         let tracks = items.compactMap(\.track)
-        return tracks.count == items.count && !tracks.allSatisfy(\.isVideo) ? .chart : .cards
+        guard tracks.count == items.count else { return .cards }
+        if browseID == "FEmusic_explore", title == "Top songs" || title == "Trending" {
+            return .chart(folds: true)
+        }
+        return tracks.allSatisfy(\.isVideo) ? .cards : .chart(folds: false)
     }
 }

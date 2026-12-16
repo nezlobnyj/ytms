@@ -134,3 +134,22 @@ extension LibraryParsing {
         #expect(Pages.libraryRemovalToken(video) == "REM_TOKEN")
     }
 }
+
+@Suite struct TrackCache {
+    @Test func legacyTrackWithoutEpisodeFlag() throws {
+        let json = """
+        {"videoID":"song","title":"Song","artists":[],"thumbnails":[],"isExplicit":false,"isVideo":false}
+        """
+        let track = try JSONDecoder().decode(Track.self, from: Data(json.utf8))
+        #expect(!track.isEpisode)
+    }
+
+    @Test func episodeRoundTrip() throws {
+        var episode = Track(videoID: "episode", title: "Episode", artists: [], album: nil, duration: 60,
+                            thumbnails: [], isExplicit: false)
+        episode.isEpisode = true
+        let data = try JSONEncoder().encode(episode)
+        let decoded = try JSONDecoder().decode(Track.self, from: data)
+        #expect(decoded == episode)
+    }
+}

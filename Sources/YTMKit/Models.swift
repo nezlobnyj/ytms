@@ -58,6 +58,23 @@ public struct Track: Sendable, Hashable, Identifiable, Codable {
         self.isExplicit = isExplicit
         self.isVideo = isVideo
     }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        videoID = try values.decode(String.self, forKey: .videoID)
+        title = try values.decode(String.self, forKey: .title)
+        artists = try values.decode([BrowseLink].self, forKey: .artists)
+        album = try values.decodeIfPresent(BrowseLink.self, forKey: .album)
+        duration = try values.decodeIfPresent(TimeInterval.self, forKey: .duration)
+        thumbnails = try values.decode([Thumbnail].self, forKey: .thumbnails)
+        isExplicit = try values.decode(Bool.self, forKey: .isExplicit)
+        isVideo = try values.decode(Bool.self, forKey: .isVideo)
+        // Older Home and Library caches predate the episode flag.
+        isEpisode = try values.decodeIfPresent(Bool.self, forKey: .isEpisode) ?? false
+        setVideoID = try values.decodeIfPresent(String.self, forKey: .setVideoID)
+        note = try values.decodeIfPresent(String.self, forKey: .note)
+        plays = try values.decodeIfPresent(String.self, forKey: .plays)
+    }
 }
 
 public struct AlbumCard: Sendable, Hashable, Codable {

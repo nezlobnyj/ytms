@@ -19,8 +19,7 @@ struct ChartCountryMenu: View {
 
     private var name: String {
         switch country {
-        case "": String(localized: "Automatic")
-        case "ZZ": String(localized: "Global")
+        case "", "ZZ": String(localized: "Automatic")
         default: Locale.current.localizedString(forRegionCode: country) ?? country
         }
     }
@@ -48,7 +47,6 @@ struct ChartCountryMenu: View {
         }
         menu.addItem(.sectionHeader(title: String(localized: "Chart region")))
         add("", String(localized: "Automatic"))
-        add("ZZ", String(localized: "Global"))
         menu.addItem(.separator())
         for region in Self.regions { add(region.code, region.name) }
 

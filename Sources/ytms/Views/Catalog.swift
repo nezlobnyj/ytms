@@ -292,6 +292,12 @@ struct TrackRow: View {
 }
 
 extension Shelf {
+    var isMixShelf: Bool {
+        items.allSatisfy { item in
+            if case .playlist(let p) = item { p.title.localizedCaseInsensitiveContains("mix") } else { false }
+        }
+    }
+
     /// The playlist (`VL…`) of everything the shelf has, which its See all opens; nil where it only
     /// unfolds.
     var fullList: String? {
@@ -332,17 +338,11 @@ extension Shelf {
     var playsAlone: Bool { fullList == nil }
 }
 
-/// A Home shelf in one of three looks: songs as rows three across (Quick picks) with Play All,
-/// mixes as wide cards, anything else as one row of square cards that See All opens out, or opens
-/// as the playlist of all of them (an artist's Videos).
+/// A shelf on Explore or an artist page.
 struct ShelfView: View {
     let shelf: Shelf
-    /// A small line above the title (Home's greeting).
-    var eyebrow: String?
     var columns = 6
-    /// Cards whatever it holds: not Quick picks' rows, nor mixes' wide cards (Recently played).
-    var cardsOnly = false
-    /// A song clicked here plays with its radio after it, not with the shelf's other songs (Home's).
+    /// A song clicked here plays with its radio after it, not with the shelf's other songs.
     var startsRadio = false
     /// Videos as 16:9 cards, fewer across (an artist's Live performances, a channel's Latest episodes).
     var wide = false
@@ -374,16 +374,11 @@ struct ShelfView: View {
 
     var body: some View {
         let tracks = shelf.items.compactMap(\.track)
-        let songs = !cardsOnly && !tracks.isEmpty && tracks.count == shelf.items.count && !tracks.allSatisfy(\.isVideo)
+        let songs = !tracks.isEmpty && tracks.count == shelf.items.count && !tracks.allSatisfy(\.isVideo)
         VStack(alignment: .leading, spacing: songs ? 6 : 12) {
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let eyebrow {
-                        Text(eyebrow).font(.callout).textCase(.uppercase).kerning(0.7).foregroundStyle(.secondary)
-                    }
-                    if let title = shelf.title {
-                        Text(title).font(.system(size: 22, weight: .bold))
-                    }
+                if let title = shelf.title {
+                    Text(title).font(.system(size: 22, weight: .bold))
                 }
                 Spacer()
                 if songs {
@@ -392,7 +387,7 @@ struct ShelfView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
-                } else if !isMixes, shelf.fullList != nil || hasMore || items.count > perRow {
+                } else if !shelf.isMixShelf, shelf.fullList != nil || hasMore || items.count > perRow {
                     Button(action: seeAll) {
                         Text(unfolding == .open ? "Show less" : (shelf.fullList != nil ? "See all" : "Show more"))
                             .font(.callout.weight(.semibold))
@@ -404,7 +399,7 @@ struct ShelfView: View {
             .controlSize(.small)
             if songs {
                 songRows(tracks)
-            } else if isMixes {
+            } else if shelf.isMixShelf {
                 mixes
             } else {
                 cards(tracks)
@@ -439,13 +434,6 @@ struct ShelfView: View {
             TrackActions.playRadio(from: track, on: player)
         } else {
             TrackActions.play(tracks, from: track, on: player, source: shelf.title, origin: origin)
-        }
-    }
-
-    /// Mixed for you: playlists named "… Mix".
-    private var isMixes: Bool {
-        !cardsOnly && shelf.items.allSatisfy { item in
-            if case .playlist(let p) = item { p.title.localizedCaseInsensitiveContains("mix") } else { false }
         }
     }
 

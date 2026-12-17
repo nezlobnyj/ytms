@@ -7,7 +7,7 @@ import YTMKit
 /// one list per account (and one signed out), so each comes back when its account signs in again.
 @MainActor @Observable
 final class RecentlyPlayed {
-    static let limit = 18
+    static let limit = 20
     /// The last account's, so its list shows at launch while the account loads.
     static let scopeKey = "recentlyPlayedAccount"
 

@@ -31,13 +31,13 @@ struct HomeView: View {
                 if !chips.isEmpty { chipRow }
                 // Kept on this Mac, so it's there at once; with nothing played yet, it isn't.
                 if !recent.isEmpty {
-                    ShelfView(shelf: Shelf(title: "Recently played", items: recent), eyebrow: greeting,
-                              columns: columns, cardsOnly: true, startsRadio: true)
+                    HomeShelf(shelf: Shelf(title: "Recently played", items: recent), eyebrow: greeting,
+                              columns: columns, cardsOnly: true)
                     if shelves.isEmpty { feedStatus.frame(maxWidth: .infinity).padding(.top, 40) }
                 }
                 ForEach(shelves) { shelf in
                     let first = recent.isEmpty && shelf.id == shelves.first?.id
-                    ShelfView(shelf: shelf, eyebrow: first ? greeting : nil, columns: columns, startsRadio: true)
+                    HomeShelf(shelf: shelf, eyebrow: first ? greeting : nil, columns: columns)
                         .task(id: isReady) { if shelf.id == shelves.last?.id { await loadMore() } }
                 }
             }

@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 
+/// Uses AppKit's `NSMenu` with `RegionMenuBounds` instead of SwiftUI's `Menu`/`Picker`
+/// so the long country list scrolls inside the app window rather than spanning the screen.
 struct ChartCountryMenu: View {
     @Binding var country: String
     @State private var anchor = MenuAnchor()
@@ -57,16 +59,5 @@ struct ChartCountryMenu: View {
         _ = withExtendedLifetime(delegate) {
             menu.popUp(positioning: nil, at: point, in: view)
         }
-    }
-}
-
-/// Let AppKit scroll the country list inside the window instead of using the whole screen.
-private final class RegionMenuBounds: NSObject, NSMenuDelegate {
-    let frame: CGRect
-
-    init(frame: CGRect) { self.frame = frame }
-
-    func confinementRect(for menu: NSMenu, on screen: NSScreen?) -> NSRect {
-        frame.intersection(screen?.visibleFrame ?? frame).insetBy(dx: 16, dy: 16)
     }
 }

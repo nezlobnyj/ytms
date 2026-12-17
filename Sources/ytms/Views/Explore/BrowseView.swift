@@ -17,6 +17,7 @@ struct BrowseView: View {
     }
     @State private var charts: BrowsePage?
     @State private var chartsFailed = false
+    @State private var chartsRetry = 0
     @State private var page: BrowsePage?
     @State private var error: String?
     @State private var columns = 6
@@ -35,7 +36,10 @@ struct BrowseView: View {
                     }
                 }
                 if chartsFailed && isExplore && !chartCountry.isEmpty {
-                    Text("Couldn’t load regional charts.").foregroundStyle(.secondary)
+                    HStack(spacing: 12) {
+                        Text("Couldn’t load regional charts.").foregroundStyle(.secondary)
+                        Button("Try Again") { chartsRetry += 1 }.controlSize(.small)
+                    }
                 }
                 ForEach(page?.shelves ?? []) { shelf in
                     VStack(alignment: .leading) {
@@ -70,17 +74,21 @@ struct BrowseView: View {
             }
         }
         .task(id: [browseID, params, chartSelection]) { await load() }
-        .task(id: isExplore ? chartCountry : nil) {
-            charts = nil
-            chartsFailed = false
-            guard isExplore, !chartCountry.isEmpty else { return }
-            do {
-                let result = try await ytm.browse("FEmusic_charts", chartCountry: chartCountry)
-                try Task.checkCancellation()
-                charts = result
-            } catch {
-                if !Task.isCancelled { chartsFailed = true }
-            }
+        .task(id: isExplore ? "\(chartCountry)-\(chartsRetry)" : nil) {
+            await loadCharts()
+        }
+    }
+
+    private func loadCharts() async {
+        charts = nil
+        chartsFailed = false
+        guard isExplore, !chartCountry.isEmpty else { return }
+        do {
+            let result = try await ytm.browse("FEmusic_charts", chartCountry: chartCountry)
+            try Task.checkCancellation()
+            charts = result
+        } catch {
+            if !Task.isCancelled { chartsFailed = true }
         }
     }
 

@@ -255,6 +255,7 @@ extension ArtworkInfoSheet {
                     }
                 }
             }
+            .background(HorizontalScrollLock())
         }
     }
 

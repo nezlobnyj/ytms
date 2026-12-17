@@ -466,6 +466,7 @@ struct ShelfView: View {
             }
             .scrollTargetLayout()
         }
+        .background(HorizontalScrollLock())
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.never)
     }

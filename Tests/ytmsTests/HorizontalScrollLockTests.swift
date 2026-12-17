@@ -2,7 +2,7 @@ import AppKit
 import Testing
 @testable import ytms
 
-struct ChartScrollLockTests {
+struct HorizontalScrollLockTests {
     private func scroll(_ x: Int32, _ y: Int32, phase: CGScrollPhase? = nil, momentum: Int64 = 0) throws -> NSEvent {
         let event = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
                                          wheel1: y, wheel2: x, wheel3: 0))
@@ -12,7 +12,7 @@ struct ChartScrollLockTests {
     }
 
     @Test func horizontalThroughMomentum() throws {
-        var gesture = ChartScrollLock.Gesture()
+        var gesture = HorizontalScrollLock.Gesture()
         _ = gesture.filter(try scroll(0, 0, phase: .began), inside: true)
         let start = gesture.filter(try scroll(20, 5, phase: .changed), inside: true)
         #expect(start.scrollingDeltaX == 20)
@@ -29,7 +29,7 @@ struct ChartScrollLockTests {
     }
 
     @Test func outsideAndVerticalStartsStayUnlocked() throws {
-        var gesture = ChartScrollLock.Gesture()
+        var gesture = HorizontalScrollLock.Gesture()
         for inside in [false, true] {
             _ = gesture.filter(try scroll(inside ? 1 : 20, 5, phase: .began), inside: inside)
             let event = gesture.filter(try scroll(20, 7, phase: .changed), inside: true)

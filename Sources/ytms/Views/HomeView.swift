@@ -72,6 +72,7 @@ struct HomeView: View {
                 }
             }
         }
+        .background(HorizontalScrollLock())
         .scrollIndicators(.never)
     }
 

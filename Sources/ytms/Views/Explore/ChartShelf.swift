@@ -56,7 +56,7 @@ struct ChartShelf: View {
                 }
                 .scrollIndicators(.never)
                 .scrollTargetBehavior(ChartPaging())
-                .background(ChartScrollLock())
+                .background(HorizontalScrollLock())
                 .scrollPosition(id: $position, anchor: .center)
                 .focusable()
                 .onKeyPress(keys: [.leftArrow, .rightArrow]) { key in

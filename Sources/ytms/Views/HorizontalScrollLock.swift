@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Keep the enclosing Explore page still during a horizontal trackpad gesture.
-struct ChartScrollLock: NSViewRepresentable {
+/// Keep the enclosing page still during a horizontal trackpad gesture.
+struct HorizontalScrollLock: NSViewRepresentable {
     func makeNSView(context: Context) -> Monitor { Monitor() }
     func updateNSView(_ view: Monitor, context: Context) {}
 
@@ -21,7 +21,8 @@ struct ChartScrollLock: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
                 guard let self, let window = self.window, event.window === window,
                       event.hasPreciseScrollingDeltas else { return event }
-                let inside = self.visibleRect.contains(self.convert(event.locationInWindow, from: nil))
+                let starting = event.phase == .began || event.phase == .mayBegin
+                let inside = starting && self.visibleRect.contains(self.convert(event.locationInWindow, from: nil))
                 return self.gesture.filter(event, inside: inside)
             }
         }

@@ -112,6 +112,7 @@ struct SearchView: View {
                     }
                 }
             }
+            .background(HorizontalScrollLock())
             .contentMargins(.horizontal, 0, for: .scrollContent)
             .scrollIndicators(.never)
         }
